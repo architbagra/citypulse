@@ -29,7 +29,11 @@ async def background_intelligence_loop():
             traffic = fetch_traffic_data()
             citizens = fetch_citizen_reports()
             transit = fetch_transit_data()
-            monitor.evaluate_feed("JCTSL_BUS_API", transit.get("status"), transit.get("error"))
+            degradation_event = monitor.evaluate_feed(
+                "JCTSL_BUS_API", transit.get("status"), transit.get("error")
+            )
+            if degradation_event:
+                await db.degradation.insert_one(degradation_event)
             normalized = normalize_telemetry(weather, traffic, citizens, transit)
             event = analyze_and_correlate(normalized)
             if event:
@@ -64,10 +68,12 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="CityPulse Backend API", lifespan=lifespan)
 
 # Setup CORS for frontend communication
+cors_origins_env = os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+allowed_origins = [o.strip() for o in cors_origins_env.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials="*" not in allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useCityPulse } from '../../context/CityPulseContext';
 import { CityPulseAPI } from '../../api/client';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   Database,
   RefreshCw,

@@ -113,17 +113,40 @@ async def get_events():
     count = await db.events.count_documents({})
     if count == 0:
         await db.events.insert_one(MOCK_EVENT)
-        
+
     events_cursor = db.events.find({})
     events = await events_cursor.to_list(length=100)
-    
+
     return [CivicEvent(**event) for event in events]
+
+
+@router.get("/events/{event_id}", response_model=CivicEvent)
+async def get_event_by_id(event_id: str):
+    db = get_database()
+    count = await db.events.count_documents({})
+    if count == 0:
+        await db.events.insert_one(MOCK_EVENT)
+
+    events = await db.events.find({"id": event_id}).to_list(length=1)
+    if not events:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Event '{event_id}' not found",
+        )
+    return CivicEvent(**events[0])
+
 
 @router.post("/events", response_model=CivicEvent, status_code=status.HTTP_201_CREATED)
 async def create_event(event: CivicEvent):
     db = get_database()
-    event_dict = event.dict()
-    
+    existing = await db.events.find({"id": event.id}).to_list(length=1)
+    if existing:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Event '{event.id}' already exists",
+        )
+
+    event_dict = event.model_dump()
     await db.events.insert_one(event_dict)
     return event
 

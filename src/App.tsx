@@ -14,7 +14,7 @@ import { DataSourcesView } from './components/views/DataSourcesView';
 import { ForensicLedgerModal } from './components/modals/ForensicLedgerModal';
 import { MunicipalAlertModal } from './components/modals/MunicipalAlertModal';
 import { NotificationBanner } from './components/NotificationBanner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 const MainContent: React.FC = () => {
   const { viewMode, setViewMode } = useCityPulse();

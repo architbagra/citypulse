@@ -1,83 +1,86 @@
 import { CivicEvent, SectorZone, CivicFeed, ReplayMilestone } from '../types';
 
-/**
- * CityPulse API Client
- * This handles the frontend <-> backend communication.
- * Member 1 (Frontend) can use these functions instead of the mock data.
- */
+export interface ExplainEvidence {
+  precipitation_mm_h?: number;
+  traffic_speed_km_h?: number;
+  citizen_calls?: number;
+  time_window?: string;
+  concordance_score?: number;
+  [key: string]: unknown;
+}
 
-const API_BASE = '/api';
+export interface ExplainResponse {
+  eventId: string;
+  explanation: string;
+  confidence: number;
+  groundedInEvidence: boolean;
+  source: string;
+}
+
+export interface IngestResponse {
+  status: string;
+  timestamp: string;
+  normalizedSignals: Record<string, unknown>;
+  detectedEvent: CivicEvent | null;
+}
+
+export interface RelationshipRecord {
+  [key: string]: unknown;
+}
+
+export function getApiBaseUrl(): string {
+  const configured = import.meta.env?.VITE_API_BASE_URL;
+  if (typeof configured === 'string' && configured.trim().length > 0) {
+    return configured.trim().replace(/\/+$/, '');
+  }
+  return '/api';
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, init);
+  if (!res.ok) {
+    throw new Error(`CityPulse API request failed (${res.status} ${res.statusText}) for ${path}`);
+  }
+  return (await res.json()) as T;
+}
 
 export const CityPulseAPI = {
-  getEvents: async (): Promise<CivicEvent[]> => {
-    const res = await fetch(`${API_BASE}/events`);
-    if (!res.ok) throw new Error('Failed to fetch events');
-    return res.json();
-  },
+  getEvents: (): Promise<CivicEvent[]> => requestJson<CivicEvent[]>('/events'),
 
-  getZones: async (): Promise<SectorZone[]> => {
-    const res = await fetch(`${API_BASE}/zones`);
-    if (!res.ok) throw new Error('Failed to fetch zones');
-    return res.json();
-  },
+  getZones: (): Promise<SectorZone[]> => requestJson<SectorZone[]>('/zones'),
 
-  getFeeds: async (): Promise<CivicFeed[]> => {
-    const res = await fetch(`${API_BASE}/feeds`);
-    if (!res.ok) throw new Error('Failed to fetch feeds');
-    return res.json();
-  },
+  getFeeds: (): Promise<CivicFeed[]> => requestJson<CivicFeed[]>('/feeds'),
 
-  getReplay: async (): Promise<ReplayMilestone[]> => {
-    const res = await fetch(`${API_BASE}/replay`);
-    if (!res.ok) throw new Error('Failed to fetch replay data');
-    return res.json();
-  },
+  getReplay: (): Promise<ReplayMilestone[]> => requestJson<ReplayMilestone[]>('/replay'),
 
-  getRelationshipsCauses: async (): Promise<any[]> => {
-    const res = await fetch(`${API_BASE}/relationships/causes`);
-    if (!res.ok) throw new Error('Failed to fetch causes');
-    return res.json();
-  },
+  getRelationshipsCauses: (): Promise<RelationshipRecord[]> =>
+    requestJson<RelationshipRecord[]>('/relationships/causes'),
 
-  getRelationshipsEmpirical: async (): Promise<any[]> => {
-    const res = await fetch(`${API_BASE}/relationships/empirical`);
-    if (!res.ok) throw new Error('Failed to fetch empirical');
-    return res.json();
-  },
+  getRelationshipsEmpirical: (): Promise<RelationshipRecord[]> =>
+    requestJson<RelationshipRecord[]>('/relationships/empirical'),
 
-  getRelationshipsHistorical: async (): Promise<any[]> => {
-    const res = await fetch(`${API_BASE}/relationships/historical`);
-    if (!res.ok) throw new Error('Failed to fetch historical');
-    return res.json();
-  },
+  getRelationshipsHistorical: (): Promise<RelationshipRecord[]> =>
+    requestJson<RelationshipRecord[]>('/relationships/historical'),
 
-  getRelationshipsRecovery: async (): Promise<any[]> => {
-    const res = await fetch(`${API_BASE}/relationships/recovery`);
-    if (!res.ok) throw new Error('Failed to fetch recovery');
-    return res.json();
-  },
+  getRelationshipsRecovery: (): Promise<RelationshipRecord[]> =>
+    requestJson<RelationshipRecord[]>('/relationships/recovery'),
 
-  getFeedsDegradation: async (): Promise<any[]> => {
-    const res = await fetch(`${API_BASE}/feeds/degradation`);
-    if (!res.ok) throw new Error('Failed to fetch degradation steps');
-    return res.json();
-  },
+  getFeedsDegradation: (): Promise<RelationshipRecord[]> =>
+    requestJson<RelationshipRecord[]>('/feeds/degradation'),
 
-  explainEvent: async (eventId?: string, zoneId?: string, evidence?: any): Promise<any> => {
-    const res = await fetch(`${API_BASE}/explain`, {
+  explainEvent: (
+    eventId?: string,
+    zoneId?: string,
+    evidence?: ExplainEvidence
+  ): Promise<ExplainResponse> =>
+    requestJson<ExplainResponse>('/explain', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventId, zoneId, evidence })
-    });
-    if (!res.ok) throw new Error('Failed to fetch grounded explanation');
-    return res.json();
-  },
+      body: JSON.stringify({ eventId, zoneId, evidence }),
+    }),
 
-  triggerIngest: async (): Promise<any> => {
-    const res = await fetch(`${API_BASE}/ingest/trigger`, {
-      method: 'POST'
-    });
-    if (!res.ok) throw new Error('Failed to trigger ingest cycle');
-    return res.json();
-  }
+  triggerIngest: (): Promise<IngestResponse> =>
+    requestJson<IngestResponse>('/ingest/trigger', {
+      method: 'POST',
+    }),
 };

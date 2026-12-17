@@ -29,7 +29,11 @@ async def trigger_ingest():
     transit = fetch_transit_data()
 
     # 2. Evaluate feed health
-    monitor.evaluate_feed("JCTSL_BUS_API", transit.get("status"), transit.get("error"))
+    degradation_event = monitor.evaluate_feed(
+        "JCTSL_BUS_API", transit.get("status"), transit.get("error")
+    )
+    if degradation_event:
+        await db.degradation.insert_one(degradation_event)
 
     # 3. Normalize
     normalized = normalize_telemetry(weather, traffic, citizens, transit)
