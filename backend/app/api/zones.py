@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, status
 from typing import List
 from app.models.zones import SectorZone
 from app.database.mongodb import get_database
@@ -106,7 +106,23 @@ async def get_zones():
     count = await db.zones.count_documents({})
     if count == 0:
         await db.zones.insert_many(MOCK_ZONES)
-        
+
     zones_cursor = db.zones.find({})
     zones = await zones_cursor.to_list(length=100)
     return [SectorZone(**zone) for zone in zones]
+
+
+@router.get("/zones/{zone_id}", response_model=SectorZone)
+async def get_zone_by_id(zone_id: str):
+    db = get_database()
+    count = await db.zones.count_documents({})
+    if count == 0:
+        await db.zones.insert_many(MOCK_ZONES)
+
+    zones = await db.zones.find({"id": zone_id}).to_list(length=1)
+    if not zones:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Zone '{zone_id}' not found",
+        )
+    return SectorZone(**zones[0])

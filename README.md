@@ -1,135 +1,136 @@
 # CityPulse — Live Civic Health & Intelligence Dashboard
 
-**CityPulse** is a live civic intelligence platform that normalizes real-time city data feeds (meteorology, roadway mobility, transit, citizen dispatches), detects multi-source anomalies, computes spatial-temporal correlations, and presents grounded, explainable civic health insights.
+CityPulse is a full-stack civic telemetry and spatial-temporal anomaly correlation platform. It normalizes multi-source municipal feeds (meteorology, arterial traffic speed, citizen dispatches, and public transit), evaluates feed health with a circuit breaker, correlates overlapping disruptions across city zones, and renders live geospatial views via Leaflet.
+
+Live Frontend Deployment: [citypulse-fawn-psi.vercel.app](https://citypulse-fawn-psi.vercel.app)
 
 ---
 
-## 🏛️ Problem
+## Problem Statement
 
-Modern municipal operations suffer from data fragmentation. Emergency dispatches, traffic control, and storm drainage departments operate in silos. Critical events—such as hyper-localized cloudbursts causing flash waterlogging and traffic gridlock—are often recognized only after citizen complaint volumes spike, missing the window for proactive intervention.
-
----
-
-## ⚡ Solution
-
-CityPulse introduces a continuous 9-stage intelligence pipeline:
-
-```
-DATA SOURCES → DATA INGESTION → CANONICAL NORMALIZATION → DUAL STORAGE → ANOMALY DETECTION → SPATIAL/TEMPORAL CORRELATION → CIVIC EVENT ENGINE → GROUNDED AI EXPLANATION → LIVE CARTOGRAPHIC DASHBOARD
-```
-
-The system ingests multi-domain sensor feeds, normalizes them into a common schema, calculates rolling baselines, detects z-score anomalies, correlates concurrent spatial-temporal spikes into structured **Civic Events**, and synthesizes grounded natural language explanations.
+Municipal operations typically monitor weather gauges, road traffic loops, transit schedules, and citizen helplines in isolated silos. Hyper-localized disruptions—such as flash cloudburst waterlogging causing arterial congestion—are often detected reactively after complaint queues spike. CityPulse unifies these streams into a single normalized timeline and zone-level correlation dashboard.
 
 ---
 
-## ✨ Key Features
+## Key Features
 
-- 🛰️ **Multi-Source Ingestion**: Ingests weather (IMD AWS-04), roadway mobility (Induction Loop D-12), public transit (JCTSL GTFS-RT), and citizen complaints (Sampark 181).
-- 🔄 **Canonical Normalization**: Standardizes disparate timestamps, coordinates, and units into a unified observation schema.
-- 📈 **Explainable Anomaly Detection**: Uses z-score variance and rolling baselines rather than unexplainable black-box models.
-- 🎯 **Spatial-Temporal Correlation**: Identifies concurrent anomalies occurring within the same sector ($\tau \le 15\text{ min}$) to declare concordance events.
-- 🤖 **Grounded AI Explanations**: Generates plain-language incident briefs using Gemini 1.5 Flash restricted strictly to observed evidence (zero hallucination).
-- 🗺️ **Tactile Cartography & Civic Lens**: Leaflet-powered dark/light cartographic UI with periwinkle hydro plumes, terracotta friction corridors, and real-time inspector reticle.
-- ⏯️ **Chronological Replay**: Step-by-step historical incident replay with variable playback speed ($1\times, 2\times, 5\times$) and CSV export.
-- 🛡️ **Graceful Feed Degradation**: Automatically switches to synthetic proxy penalties when municipal feeds experience network timeouts.
+- **Multi-Source Telemetry Normalization (`intelligence/core/normalizer.py`):** Converts heterogeneous weather, traffic, citizen-dispatch, and transit payloads into canonical signals, substituting a traffic-derived proxy when transit telemetry is offline.
+- **Spatial-Temporal Correlation Engine (`intelligence/core/correlation.py`):** Evaluates precipitation, arterial velocity, and dispatch thresholds to classify `CRITICAL` / `ELEVATED` incidents with diagnostic chains and hypotheses.
+- **Feed Health & Circuit Breaker (`intelligence/core/feed_health.py`):** Tracks consecutive feed timeouts and records degradation events when a threshold is reached.
+- **Grounded Explanation Synthesizer (`backend/app/services/llm_explainer.py`):** Generates concise incident summaries strictly from observed evidence (using Gemini 1.5 Flash when `GEMINI_API_KEY` is configured, or a deterministic template fallback otherwise).
+- **Interactive Geospatial Dashboard (`src/`):** React 19 + TypeScript + Vite + Tailwind CSS v4 + Leaflet map interface with live monitoring, zone inspection, relationship coupling, event replay, and feed diagnostics views.
+- **Resilient Database Layer (`backend/app/database/mongodb.py`):** Async Motor client for MongoDB with automatic in-memory fallback (`InMemoryDatabase`) for local development and offline testing.
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
-```
-+-----------------------------------------------------------------------+
-|                         LIVE CITYPULSE UI                             |
-|       (React 19 + TypeScript + Leaflet + Tailwind CSS v4)              |
-+-----------------------------------------------------------------------+
-                                  │
-                                  ▼
-+-----------------------------------------------------------------------+
-|                        FASTAPI BACKEND API                            |
-|     (/api/events, /api/zones, /api/feeds, /api/explain, etc.)        |
-+-----------------------------------------------------------------------+
-          │                                           │
-          ▼                                           ▼
-+-----------------------+                   +--------------------+
-|  INTELLIGENCE ENGINE  |                   |  STORAGE LAYER     |
-| - Weather Ingestion   |                   | - MongoDB (Prod)   |
-| - Traffic Ingestion   |                   | - In-Memory (Dev)  |
-| - Incident Ingestion  |                   +--------------------+
-| - Normalizer          |                             ▲
-| - Anomaly & Spatiotemp|                             │
-|   Correlation Engine  |─────────────────────────────┘
-| - LLM Explainer       |
-+-----------------------+
+```text
++--------------------+     /api/*     +---------------------------+
+|  React 19 + TS UI  | -------------> |   FastAPI Backend (:8000) |
+|  Vite + Leaflet    |                |   app/api/* & services/   |
++--------------------+                +-------------+-------------+
+                                                    |
+                       +----------------------------+----------------------------+
+                       v                                                         v
+        +------------------------------+                         +-------------------------------+
+        |  Intelligence Core Worker    |                         |  MongoDB (Motor) or           |
+        |  normalizer / correlation /  |                         |  In-Memory Fallback Store     |
+        |  feed_health circuit breaker |                         +-------------------------------+
+        +------------------------------+
 ```
 
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Leaflet Cartography, Lucide Icons, Motion.
-- **Backend**: Python 3.11+, FastAPI, Uvicorn, Pydantic v2, Motor.
-- **Database**: MongoDB Atlas / Local MongoDB with automatic In-Memory Dual Engine fallback.
-- **Analytics & AI**: NumPy, Pytest, AsyncClient, Google Gemini 1.5 API (with deterministic fallback).
-- **DevOps**: Docker, Docker Compose, GitHub Actions CI.
+Additional diagrams and contracts:
+- [docs/architecture/system-architecture.md](docs/architecture/system-architecture.md)
+- [docs/api/api-contract.md](docs/api/api-contract.md)
+- [docs/data/data-model.md](docs/data/data-model.md)
 
 ---
 
-## 📂 Project Structure
+## Technology Stack
 
-```
-citypulse/
-├── frontend / src/              # React UI views, components, cartography map & context
-├── backend/                     # FastAPI REST API, database adapters, unit tests
-├── intelligence/                # Ingestion adapters, normalizer, anomaly & correlation engine
-├── data/                        # Seed data, simulations, canonical schemas
-├── docs/                        # Architecture, setup, API contracts, audit report, MISSING.md
-├── scripts/                     # Seed scripts & demo execution
-├── start-demo.ps1               # Automated 1-click PowerShell demo script
-├── docker-compose.yml           # Container orchestration
-└── package.json                 # Frontend dependencies & scripts
-```
+- **Frontend:** React 19, TypeScript (`strict: true`), Vite 8, Tailwind CSS v4, Leaflet 1.9, Motion, Lucide React, Vitest
+- **Backend:** Python 3.11+, FastAPI, Uvicorn, Pydantic v2, Motor (async MongoDB), HTTPX, Pytest
+- **Infrastructure & CI:** Docker, Docker Compose, GitHub Actions
 
 ---
 
-## 🚀 Running Locally
+## Installation & Local Development
 
-### 1. Frontend
+### 1. Clone & Configure Environment
 ```bash
-npm install
-npm run dev
+git clone https://github.com/architbagra/citypulse.git
+cd citypulse
+cp backend/.env.example backend/.env
 ```
-UI available at: `http://localhost:3000`
 
-### 2. Backend
+Environment variables (`backend/.env`):
+| Variable | Required | Description |
+|---|---|---|
+| `MONGODB_URL` | Optional | MongoDB/Atlas connection string (falls back to in-memory store if unreachable) |
+| `DATABASE_NAME` | Optional | Database name (default: `citypulse`) |
+| `CORS_ORIGINS` | Optional | Comma-separated allowed origins (default: `http://localhost:3000,http://127.0.0.1:3000`) |
+| `GEMINI_API_KEY` | Optional | Gemini API key for LLM-assisted explanations (uses deterministic synthesizer if unset) |
+
+Optional frontend env: `VITE_API_BASE_URL` (defaults to `/api` via Vite dev proxy).
+
+### 2. Run Backend & Frontend Locally
 ```bash
+# Terminal 1 — Backend
 cd backend
 pip install -r requirements.txt
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-```
-API Docs available at: `http://localhost:8000/docs`
+PYTHONPATH=".:.." uvicorn app.main:app --reload --port 8000
 
-### 3. Backend Pytest Suite
+# Terminal 2 — Frontend
+npm ci
+npm run dev
+```
+
+Or run via Docker Compose:
 ```bash
-cmd /c "set PYTHONPATH=backend&& py -3 -m pytest backend/tests"
+docker compose up -d --build
+```
+- Frontend: `http://localhost:3000`
+- Backend Swagger Docs: `http://localhost:8000/docs`
+
+---
+
+## API Overview
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Service and database connection status |
+| `GET` | `/api/city/state` | High-level city readiness summary |
+| `GET` | `/api/events` / `/api/events/{event_id}` | List civic events or fetch by ID (`404` if missing) |
+| `POST` | `/api/events` | Create a validated `CivicEvent` (`409` on duplicate ID) |
+| `GET` | `/api/zones` / `/api/zones/{zone_id}` | List monitored zones or fetch by ID |
+| `GET` | `/api/feeds` / `/api/feeds/degradation` | Telemetry feed health and degradation log |
+| `GET` | `/api/replay` | Historical timeline milestones |
+| `GET` | `/api/relationships/{causes,empirical,historical,recovery}` | Coupling and analog datasets |
+| `POST` | `/api/explain` | Generate grounded event explanation |
+| `POST` | `/api/ingest/trigger` | Trigger one normalization + correlation cycle |
+
+---
+
+## Testing
+
+```bash
+# Backend unit & API integration tests (14 tests)
+cd backend
+SKIP_MONGO_CONNECT=1 PYTHONPATH=".:.." pytest -v
+
+# Frontend typecheck, Vitest unit tests, and production build
+npm run lint
+npm test
+npm run build
 ```
 
----
-
-## 📖 Documentation Quick Links
-
-- [Developer Setup Guide](docs/development/setup.md)
-- [Full Repository Audit Report](docs/AUDIT_REPORT.md)
-- [Missing Credentials & Fallbacks Report](docs/MISSING.md)
-- [API Contract Specification](docs/api/api-contract.md)
-- [System Architecture & Diagrams](docs/architecture/system-architecture.md)
-- [Team Contributing Rules](CONTRIBUTING.md)
+See [DEVELOPMENT.md](DEVELOPMENT.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for full contributor workflow details.
 
 ---
 
-## 📊 Current Status
+## Future Improvements
 
-- **Frontend UI & Maps**: 100% Implemented & Verified
-- **Backend API & Routes**: 100% Implemented & Tested (9/9 Pytest Passing)
-- **Database Dual-Mode Engine**: 100% Active with In-Memory Fallback
-- **Intelligence Engine**: 100% Ingestion & Correlation Active
-- **Grounded LLM AI**: 100% Active with Evidence-Based Synthesizer
+- Persist `FeedHealthMonitor` state across worker restarts in MongoDB instead of per-request state.
+- Replace simulated telemetry adapters (`intelligence/adapters/`) with live meteorological and traffic API integrations.
+- Add React component rendering tests with React Testing Library alongside API client unit tests.

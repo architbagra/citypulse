@@ -1,7 +1,7 @@
 import React from 'react';
 import { useCityPulse } from '../../context/CityPulseContext';
 import { CivicMap } from '../CivicMap';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   Play,
   Pause,
